@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FiChevronLeft, FiChevronRight, FiX } from 'react-icons/fi';
 import { extractDirectusAssetId, mediaAssetUrl } from '../../lib/media-url.mjs';
 import './article-gallery.css';
+import { creditLabel } from '../../lib/image-credit.mjs';
 
 const MAX_THUMBS = 6;
 
@@ -110,7 +111,10 @@ export default function ArticleGallery({ images }) {
                 </button>
               ) : null}
             </div>
-            <p className="article-lightbox-caption">{current.caption}</p>
+            <p className="article-lightbox-caption">
+              {current.caption}
+              {current.credit ? <span className="article-lightbox-credit">{creditLabel(current.credit)}</span> : null}
+            </p>
           </div>
         ) : null}
       </dialog>

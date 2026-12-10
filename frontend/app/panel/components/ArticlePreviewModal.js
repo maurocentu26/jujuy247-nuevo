@@ -6,16 +6,21 @@ import remarkGfm from 'remark-gfm';
 import { FiX, FiArrowLeft, FiAlertTriangle } from 'react-icons/fi';
 import GalleryAwarePre from '../../components/GalleryAwarePre';
 import { formatPublishedAt } from '../../../lib/datetime';
+import { creditLabel, splitCaptionCredit } from '../../../lib/image-credit.mjs';
 
 // Como en el diario: el epígrafe (título de la imagen) se ve debajo de la foto.
 const PREVIEW_COMPONENTS = {
   pre: GalleryAwarePre,
-  img: ({ node, title, alt, ...props }) => (
-    <span style={{ display: 'block', margin: '14px 0' }}>
-      <img {...props} alt={alt || title || ''} style={{ maxWidth: '100%', height: 'auto', borderRadius: 12, display: 'block' }} />
-      {title ? <span style={{ display: 'block', marginTop: 6, fontSize: 12, color: '#6b7280' }}>{title}</span> : null}
-    </span>
-  ),
+  img: ({ node, title, alt, ...props }) => {
+    const { caption, credit } = splitCaptionCredit(title || alt);
+    return (
+      <span style={{ display: 'block', margin: '14px 0' }}>
+        <img {...props} alt={caption} style={{ maxWidth: '100%', height: 'auto', borderRadius: 12, display: 'block' }} />
+        {caption ? <span style={{ display: 'block', marginTop: 6, fontSize: 13, color: '#374151' }}>{caption}</span> : null}
+        {credit ? <span style={{ display: 'block', marginTop: 2, fontSize: 11, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.03em' }}>{creditLabel(credit)}</span> : null}
+      </span>
+    );
+  },
 };
 
 function parseYoutubeId(url) {
@@ -120,6 +125,12 @@ export default function ArticlePreviewModal({ article, categoryName, coverUrl, p
             <strong style={{ color: '#111827' }}>Redacción Jujuy247</strong>
             <span>•</span>
             <span>{publishedAt ? formatPublishedAt(publishedAt) : 'Fecha al publicar'}</span>
+            {article.source_name ? (
+              <>
+                <span>•</span>
+                <span>Fuente: {article.source_name}</span>
+              </>
+            ) : null}
           </div>
 
           {coverUrl && (
@@ -129,9 +140,9 @@ export default function ArticlePreviewModal({ article, categoryName, coverUrl, p
                 alt={article.title || 'Foto de portada'}
                 style={{ width: '100%', maxHeight: '520px', objectFit: 'cover', borderRadius: '4px', display: 'block' }}
               />
-              {article.caption && (
-                <figcaption style={{ fontSize: '13px', color: '#6b7280', marginTop: '8px', fontStyle: 'italic' }}>
-                  {article.caption}
+              {article.cover_credit && (
+                <figcaption style={{ fontSize: '11px', color: '#6b7280', marginTop: '6px', textTransform: 'uppercase', letterSpacing: '.03em' }}>
+                  {creditLabel(article.cover_credit)}
                 </figcaption>
               )}
             </figure>

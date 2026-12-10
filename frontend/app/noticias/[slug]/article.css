@@ -58,7 +58,10 @@ body:has(.editorial-header.is-compact:not(.is-hidden)) .article-page { --sticky-
 .article-text .article-video { margin:1.4em 0; }
 .article-figure { display:block; margin:1.4em 0; }
 .article-figure img { display:block; max-width:100%; height:auto; border-radius:4px; }
-.article-figure-credit { display:block; margin-top:8px; font-size:13px; line-height:1.4; color:var(--color-muted); }
+.article-figure-caption { display:block; margin-top:8px; font-size:15px; line-height:1.45; color:var(--color-text); }
+.article-figure-credit,.article-cover-credit { display:block; margin-top:4px; font-size:12px; line-height:1.4; letter-spacing:.02em; text-transform:uppercase; color:var(--color-muted); }
+.article-figure img+.article-figure-credit { margin-top:8px; }
+.article-cover-credit { margin:8px 0 0; text-align:right; }
 .article-empty { color:var(--color-muted); }
 
 .article-inline-related { margin:1.6em 0 1.8em; border-block:1px solid var(--color-border); }

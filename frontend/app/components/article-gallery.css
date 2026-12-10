@@ -28,6 +28,7 @@
 .article-lightbox-prev { left:8px; }
 .article-lightbox-next { right:8px; }
 .article-lightbox-caption { min-height:24px; max-width:72ch; margin:12px auto 20px; padding:0 20px; text-align:center; font-size:16px; line-height:1.45; opacity:.9; }
+.article-lightbox-credit { display:block; margin-top:4px; font-size:12px; letter-spacing:.02em; text-transform:uppercase; opacity:.75; }
 
 @media (max-width: 640px) {
   .article-gallery-grid { grid-template-columns:repeat(2, 1fr); }

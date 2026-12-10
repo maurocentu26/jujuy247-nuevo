@@ -97,3 +97,7 @@ Status: PUBLISHED at https://www.jujuy247.com.ar . Deployment dpl_2Dv7zKYYjhq4Qe
 PublicdomainresolvednewREADYdeployment; home/category/article/pagination/API/images/robots/sitemaps200, missingarticle404,907sitemapURLs/5newsURLs,2validarticleJSONLDdocuments. Oldlogoandredesignpresent,1YouTubeiframe/4playlistbuttons/noemptyfallback. Canonicalproductiondomaincorrect; publicresponsesnotnoindex, HTMLindexfollow. Userconfirmedactualplayback/selectiononidenticalfrontendpreview; publicproductionplaybackwasnotindependentlybrowser-tested. UpstreamYouTubeavailabilityremainsanexternalrisk, notcertifiedpermanentfix.
 
 Previousdeployment: dpl_7LDvxf51gVCQjkNv9VJ8zRuAY8Jx. Retainidentityforincidentanalysis; do not blindlyrollbackto anunpatchedNextdeployment. No CMS/seeds/sourceuserwork included, noGitpush/mainmerge. IntegratingthereleasebranchintoGitmainremainsseparateauthorizedwork sofutureGitdeploysdonotdivergefromCLIpublication.
+
+## Destacada del diario y créditos — antes de mergear (diciembre de 2026)
+
+Correr una vez `frontend/scripts/directus-add-fields.mjs` contra el Directus de producción con un token de administrador (ver `docs/panel-editorial.md`, sección 8). Sin esos campos el panel guarda igual, pero la destacada del diario y el crédito de la foto principal no se guardan.

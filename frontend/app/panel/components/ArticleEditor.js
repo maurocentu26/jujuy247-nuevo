@@ -33,6 +33,8 @@ import ArticlePreviewModal from './ArticlePreviewModal';
 import GalleryAwarePre from '../../components/GalleryAwarePre';
 import { galleryBlock } from '../../../lib/article-gallery.mjs';
 import { formatPublishedAt, fromArgentinaInputValue, toArgentinaInputValue } from '../../../lib/datetime';
+import { homeFeaturedStatus, HOME_FEATURED_HOURS } from '../../../lib/home-featured.mjs';
+import { CAPTION_PLACEHOLDER, CREDIT_PLACEHOLDER, IMAGE_TEXT_TEMPLATE } from '../../../lib/image-credit.mjs';
 import ThemeToggle from './ThemeToggle';
 
 const CONFIRM_COPY = {
@@ -109,9 +111,12 @@ export default function ArticleEditor({ initialArticle = null }) {
     category: initialArticle?.category?.id || initialArticle?.category || '',
     cover_image: initialCoverId,
     cover_url: initialCoverId ? `${directusBase}/assets/${initialCoverId}` : '',
-    caption: initialArticle?.caption || '',
+    cover_credit: initialArticle?.cover_credit || '',
     youtube_url: initialArticle?.youtube_url || '',
     front_page: Boolean(initialArticle?.front_page),
+    home_featured: Boolean(initialArticle?.home_featured),
+    source_name: initialArticle?.source_name || '',
+    source_url: initialArticle?.source_url || '',
     status: initialArticle?.status || 'draft',
     // Hora de Argentina para el datetime-local. Vacío en una nota sin publicar: se usa el momento de publicar.
     published_at: toArgentinaInputValue(initialArticle?.published_at),
@@ -402,8 +407,8 @@ export default function ArticleEditor({ initialArticle = null }) {
     setBodyUpload('Subiendo imagen…');
     try {
       const { url } = await uploadImage(file);
-      insertBlockAtCursor(`![](${url} "Epígrafe")`, 'Epígrafe');
-      showToast('Imagen agregada. Escribí el epígrafe o borralo.');
+      insertBlockAtCursor(`![](${url} "${IMAGE_TEXT_TEMPLATE}")`, CAPTION_PLACEHOLDER);
+      showToast('Imagen agregada. Reemplazá «Epígrafe» y «Crédito» (quién sacó la foto), o borralos.');
     } catch (err) {
       setErrorMsg(err.message || 'Error al subir la imagen');
     } finally {
@@ -422,7 +427,7 @@ export default function ArticleEditor({ initialArticle = null }) {
       for (const [i, file] of files.entries()) {
         setBodyUpload(`Subiendo foto ${i + 1} de ${files.length}…`);
         const { url } = await uploadImage(file);
-        images.push({ src: url, caption: '' });
+        images.push({ src: url, caption: CAPTION_PLACEHOLDER, credit: CREDIT_PLACEHOLDER });
       }
     } catch (err) {
       setErrorMsg(`${err.message || 'Error al subir la imagen'}. ${images.length ? `Se agregaron las ${images.length} fotos que alcanzaron a subir.` : ''}`.trim());
@@ -431,7 +436,7 @@ export default function ArticleEditor({ initialArticle = null }) {
     }
     if (images.length) {
       insertBlockAtCursor(galleryBlock(images));
-      showToast(`Galería de ${images.length} ${images.length === 1 ? 'foto' : 'fotos'} agregada. Podés escribir cada epígrafe entre los corchetes.`);
+      showToast(`Galería de ${images.length} ${images.length === 1 ? 'foto' : 'fotos'} agregada. Entre los corchetes de cada foto escribí «Epígrafe | Crédito».`);
     }
   }
 
@@ -508,6 +513,10 @@ export default function ArticleEditor({ initialArticle = null }) {
         cover_image: formData.cover_image,
         youtube_url: formData.youtube_url.trim() || null,
         front_page: formData.front_page,
+        home_featured: formData.home_featured,
+        source_name: formData.source_name.trim() || null,
+        source_url: formData.source_url.trim() || null,
+        cover_credit: formData.cover_image ? formData.cover_credit.trim() || null : null,
         status: targetStatus,
         // Sin fecha elegida, una nota publicada conserva la suya y una nueva toma la del momento.
         published_at: publishedAtIso || initialArticle?.published_at || undefined,
@@ -567,6 +576,14 @@ export default function ArticleEditor({ initialArticle = null }) {
   const youtubeValid = formData.youtube_url ? parseYoutubeId(formData.youtube_url) !== null : true;
   const publishedAtIsoPreview = fromArgentinaInputValue(formData.published_at);
   const publishedAtInFuture = Boolean(publishedAtIsoPreview) && new Date(publishedAtIsoPreview).getTime() > Date.now() + 60 * 1000;
+  // Destacada del diario: dura 24 h desde la publicación. Sin fecha, cuenta desde que se publique.
+  const featuredPreview = homeFeaturedStatus({
+    home_featured: true,
+    status: 'published',
+    published_at: publishedAtIsoPreview || new Date().toISOString(),
+  });
+  const featuredUntil = featuredPreview.expiresAt ? formatPublishedAt(featuredPreview.expiresAt.toISOString()) : '';
+  const sourceUrlInvalid = Boolean(formData.source_url.trim()) && !/^https?:\/\/\S+\.\S+/i.test(formData.source_url.trim());
   const confirmDateLabel = publishedAtIsoPreview
     ? formatPublishedAt(publishedAtIsoPreview)
     : confirmAction === 'publish' ? 'ahora, al publicar' : '';
@@ -969,10 +986,64 @@ export default function ArticleEditor({ initialArticle = null }) {
                 className="settings-checkbox"
               />
               <div>
-                <strong>Destacar en la portada</strong>
-                <p>Ubicación privilegiada en la página de inicio del diario.</p>
+                <strong>Destacar en su sección</strong>
+                <p>Encabeza el bloque de su sección en la portada.</p>
               </div>
             </label>
+            <label className="settings-switch-label">
+              <input
+                type="checkbox"
+                checked={formData.home_featured}
+                onChange={e => handleChange('home_featured', e.target.checked)}
+                className="settings-checkbox"
+              />
+              <div>
+                <strong>Destacada del diario</strong>
+                <p>
+                  Encabeza la portada durante {HOME_FEATURED_HOURS} h desde su publicación, o hasta que la desmarques.
+                  Si hay más de una, se muestra la más reciente.
+                </p>
+              </div>
+            </label>
+            {formData.home_featured ? (
+              featuredPreview.state === 'expired' ? (
+                <p className="field-hint-error">
+                  Esta nota se publicó hace más de {HOME_FEATURED_HOURS} h: no va a aparecer como destacada del diario.
+                </p>
+              ) : (
+                <p className="field-hint-valid">
+                  {isPublished && publishedAtIsoPreview ? '✓ Destacada' : '✓ Al publicarla, queda destacada'} hasta el {featuredUntil}.
+                </p>
+              )
+            ) : null}
+          </div>
+
+          {/* Créditos de la noticia (campos source_name / source_url de Directus) */}
+          <div className="settings-panel-box">
+            <h3 className="settings-box-title"><label htmlFor="article-source-name">Créditos / Fuente</label></h3>
+            <input
+              id="article-source-name"
+              placeholder="Ej.: Télam, Juan Pérez, Prensa Gobierno"
+              value={formData.source_name}
+              onChange={e => handleChange('source_name', e.target.value)}
+              className="settings-input"
+              maxLength={255}
+            />
+            <input
+              id="article-source-url"
+              type="url"
+              aria-label="Enlace de la fuente (opcional)"
+              placeholder="Enlace (opcional): https://..."
+              value={formData.source_url}
+              onChange={e => handleChange('source_url', e.target.value)}
+              className={`settings-input ${sourceUrlInvalid ? 'input-error' : ''}`}
+              style={{ marginTop: 8 }}
+            />
+            {sourceUrlInvalid ? (
+              <p className="field-hint-error">El enlace tiene que empezar con https:// o http://</p>
+            ) : (
+              <p className="field-hint">Medio, agencia o periodista. Se muestra arriba de la nota como «Fuente».</p>
+            )}
           </div>
 
           {/* Featured Image */}
@@ -987,7 +1058,7 @@ export default function ArticleEditor({ initialArticle = null }) {
                     type="button"
                     className="btn-delete-cover"
                     onClick={() => {
-                      setFormData(prev => ({ ...prev, cover_image: null, cover_url: '' }));
+                      setFormData(prev => ({ ...prev, cover_image: null, cover_url: '', cover_credit: '' }));
                       setIsDirty(true);
                     }}
                     title="Eliminar imagen de portada"
@@ -996,6 +1067,18 @@ export default function ArticleEditor({ initialArticle = null }) {
                     Quitar foto
                   </button>
                 </div>
+                <label htmlFor="article-cover-credit" className="seo-field-label" style={{ marginTop: 10, display: 'block' }}>
+                  Crédito de la foto
+                </label>
+                <input
+                  id="article-cover-credit"
+                  placeholder="Ej.: Juan Pérez / Prensa Gobierno"
+                  value={formData.cover_credit}
+                  onChange={e => handleChange('cover_credit', e.target.value)}
+                  className="settings-input"
+                  maxLength={255}
+                />
+                <p className="field-hint">Se muestra debajo de la foto como «Foto: …».</p>
               </div>
             ) : (
               <label className="enhanced-dropzone">

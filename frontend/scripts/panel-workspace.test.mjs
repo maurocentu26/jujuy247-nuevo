@@ -5,7 +5,7 @@ import { coverFileId, editorialViewFilter, formatArticleWhen, startOfTodayIso } 
 const now = new Date('2026-11-05T02:30:00Z'); // 4 de noviembre, 23:30 en Jujuy
 
 test('today starts at midnight in Jujuy, not in UTC', () => {
-  assert.equal(startOfTodayIso(now), '2026-11-04T03:00:00.000Z');
+  assert.equal(startOfTodayIso(now), '2026-11-04T00:00:00');
 });
 
 test('editorial views translate to server filters', () => {
@@ -16,7 +16,7 @@ test('editorial views translate to server filters', () => {
     _and: [{ status: { _eq: 'published' } }, { front_page: { _eq: true } }],
   });
   assert.deepEqual(editorialViewFilter('today', now), {
-    _and: [{ status: { _eq: 'published' } }, { published_at: { _gte: '2026-11-04T03:00:00.000Z' } }],
+    _and: [{ status: { _eq: 'published' } }, { published_at: { _gte: '2026-11-04T00:00:00' } }],
   });
 });
 

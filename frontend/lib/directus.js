@@ -1,4 +1,6 @@
 import { getSiteUrl as configuredSiteUrl, articleUrl } from './site.js';
+import { homeFeaturedQueryFloor, pickHomeFeatured } from './home-featured.mjs';
+import { toDirectusDateTime } from './datetime.js';
 
 function directusUrl(path) {
   const baseRaw = process.env.NEXT_PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
@@ -89,7 +91,7 @@ export async function getTopCategoriesWithRecentArticles({
     };
 
     if (includeSinceFilter) {
-      const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+      const since = toDirectusDateTime(new Date(Date.now() - days * 24 * 60 * 60 * 1000));
       baseFilter.published_at = { _gte: since };
     }
 
@@ -334,6 +336,41 @@ export async function getFrontPageArticleInCategory({ categoryId } = {}) {
   return items[0] ?? null;
 }
 
+// "Destacada del diario" vigente (marcada y publicada hace menos de 24 h), o null.
+// Si el campo todavía no existe en Directus, la consulta falla y la portada
+// sigue con su destacada de siempre.
+export async function getHomeFeaturedArticle({ now = new Date() } = {}) {
+  const fields = [
+    'id',
+    'title',
+    'slug',
+    'excerpt',
+    'home_featured',
+    'published_at',
+    'status',
+    'cover_image',
+    'category.id',
+    'category.name',
+    'category.slug',
+  ].join(',');
+
+  const filter = encodeURIComponent(
+    JSON.stringify({
+      status: { _eq: 'published' },
+      home_featured: { _eq: true },
+      published_at: { _gte: homeFeaturedQueryFloor(now) },
+    })
+  );
+
+  try {
+    const url = directusUrl(`/items/articles?fields=${encodeURIComponent(fields)}&sort=-published_at&limit=10&filter=${filter}`);
+    const json = await fetchJson(url);
+    return pickHomeFeatured(json.data ?? [], now);
+  } catch {
+    return null;
+  }
+}
+
 export async function getOtherArticlesInCategory({ categoryId, excludeId, limit = 3, imageMeta = false } = {}) {
   const fields = [
     'id',
@@ -392,6 +429,7 @@ export async function getArticleBySlug(slug) {
   // Most complete first; each fallback keeps compatibility with schemas that
   // lack the optional fields or file metadata.
   const attempts = [
+    withCoverMeta([...baseFields, ...optional, 'cover_credit']),
     withCoverMeta([...baseFields, ...optional]),
     [...baseFields, ...optional],
     [...baseFields, 'source_name', 'source_url'],

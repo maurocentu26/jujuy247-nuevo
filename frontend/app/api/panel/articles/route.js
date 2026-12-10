@@ -2,7 +2,8 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getDirectusUrl, getValidToken } from '../../../../lib/panel-auth';
 import { editorialViewFilter } from '../../../../lib/panel-views.mjs';
-import { validatePublishedAtInput } from '../../../../lib/datetime';
+import { toDirectusDateTime, validatePublishedAtInput } from '../../../../lib/datetime';
+import { creditAndFeaturedFields, sourceUrlError } from '../../../../lib/article-credits.mjs';
 
 function slugify(text) {
   return String(text || '')
@@ -89,13 +90,20 @@ export async function GET(request) {
   }
 
   try {
-    const directusUrl = getDirectusUrl(`/items/articles?${queryParams.toString()}`);
-    const res = await fetch(directusUrl, {
+    const load = () => fetch(getDirectusUrl(`/items/articles?${queryParams.toString()}`), {
       headers: {
         Authorization: `Bearer ${token}`,
       },
       cache: 'no-store',
     });
+    // home_featured marca la "Destacada del diario" en la lista. Si la migración
+    // de Directus no corrió, se pide la lista sin ese campo.
+    queryParams.set('fields', `${fields},home_featured`);
+    let res = await load();
+    if (res.status === 400 || res.status === 403) {
+      queryParams.set('fields', fields);
+      res = await load();
+    }
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
@@ -176,8 +184,13 @@ export async function POST(request) {
       seo_title: typeof seo_title === 'string' ? seo_title.trim() : null,
       seo_description: typeof seo_description === 'string' ? seo_description.trim() : null,
       // Un borrador puede guardar la fecha elegida; al publicar sin fecha se usa la actual.
-      published_at: publishedAt.value || (status === 'published' ? new Date().toISOString() : null),
+      published_at: publishedAt.value || (status === 'published' ? toDirectusDateTime(new Date()) : null),
+      ...creditAndFeaturedFields(payload),
     };
+    const sourceError = sourceUrlError(articleData.source_url);
+    if (sourceError) {
+      return NextResponse.json({ error: sourceError }, { status: 400 });
+    }
 
     const directusUrl = getDirectusUrl('/items/articles');
     const res = await fetch(directusUrl, {

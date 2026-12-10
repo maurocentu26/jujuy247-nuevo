@@ -18,6 +18,7 @@ import remarkGfm from 'remark-gfm';
 import CurrentArticleTitle from '../../components/CurrentArticleTitle';
 import GalleryAwarePre from '../../components/GalleryAwarePre';
 import ArticleCover from '../../components/article/ArticleCover';
+import ArticleFigure from '../../components/article/ArticleFigure';
 import ArticleReadingTools from '../../components/article/ArticleReadingTools';
 import ArticleShare from '../../components/article/ArticleShare';
 import StoryCard from '../../components/article/StoryCard';
@@ -106,15 +107,7 @@ const markdownComponents = {
     </a>
   ),
   pre: GalleryAwarePre,
-  img: ({ node, ...props }) => {
-    const credit = typeof props.title === 'string' ? props.title.trim() : '';
-    return (
-      <span className="article-figure">
-        <img {...props} alt={props.alt || credit} loading="lazy" decoding="async" />
-        {credit ? <span className="article-figure-credit">{credit}</span> : null}
-      </span>
-    );
-  },
+  img: ArticleFigure,
   p: ({ node, children, ...props }) => {
     const normalizedChildren = React.Children.toArray(children).filter(
       (child) => !(typeof child === 'string' && child.trim() === '')
@@ -310,7 +303,7 @@ export default async function ArticlePage({ params }) {
           </header>
 
           {youtubeEmbedUrl ? renderYoutubeEmbed(youtubeEmbedUrl, `Video: ${article.title}`) : null}
-          {youtubeEmbedUrl ? null : <ArticleCover src={coverUrl} file={coverFile} alt={article.title} />}
+          {youtubeEmbedUrl ? null : <ArticleCover src={coverUrl} file={coverFile} alt={article.title} credit={article.cover_credit} />}
 
           <div className="article-body-wrap">
             <div className="article-rail">

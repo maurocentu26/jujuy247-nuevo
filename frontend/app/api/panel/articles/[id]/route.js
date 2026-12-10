@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getDirectusUrl, getValidToken } from '../../../../../lib/panel-auth';
-import { validatePublishedAtInput } from '../../../../../lib/datetime';
+import { toDirectusDateTime, validatePublishedAtInput } from '../../../../../lib/datetime';
+import { creditAndFeaturedFields, sourceUrlError } from '../../../../../lib/article-credits.mjs';
 
 export async function GET(request, { params }) {
   const cookieStore = await cookies();
@@ -34,11 +35,13 @@ export async function GET(request, { params }) {
       'category.slug',
     ].join(',');
 
-    const directusUrl = getDirectusUrl(`/items/articles/${id}?fields=${encodeURIComponent(fields)}`);
-    const res = await fetch(directusUrl, {
+    const load = fieldList => fetch(getDirectusUrl(`/items/articles/${id}?fields=${encodeURIComponent(fieldList)}`), {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
+    // Campos nuevos: si la migración de Directus no corrió, se piden sin ellos.
+    let res = await load(`${fields},home_featured,cover_credit`);
+    if (res.status === 400 || res.status === 403) res = await load(fields);
 
     if (!res.ok) {
       return NextResponse.json({ error: 'Noticia no encontrada' }, { status: res.status });
@@ -71,6 +74,11 @@ export async function PATCH(request, { params }) {
     if (payload.content !== undefined) updateData.content = String(payload.content);
     if (payload.category !== undefined) updateData.category = Number(payload.category);
     if (payload.front_page !== undefined) updateData.front_page = Boolean(payload.front_page);
+    Object.assign(updateData, creditAndFeaturedFields(payload));
+    const sourceError = sourceUrlError(updateData.source_url);
+    if (sourceError) {
+      return NextResponse.json({ error: sourceError }, { status: 400 });
+    }
     if (payload.cover_image !== undefined) updateData.cover_image = payload.cover_image || null;
     if (payload.youtube_url !== undefined) updateData.youtube_url = payload.youtube_url ? String(payload.youtube_url).trim() : null;
     if (payload.seo_title !== undefined) updateData.seo_title = payload.seo_title ? String(payload.seo_title).trim() : null;
@@ -85,7 +93,7 @@ export async function PATCH(request, { params }) {
     if (payload.status !== undefined) {
       updateData.status = payload.status;
       if (payload.status === 'published' && !publishedAt.value) {
-        updateData.published_at = new Date().toISOString();
+        updateData.published_at = toDirectusDateTime(new Date());
       }
     }
 

@@ -1,5 +1,4 @@
 const TIME_ZONE = 'America/Argentina/Jujuy';
-const ARGENTINA_OFFSET = '-03:00';
 
 export const EDITORIAL_VIEWS = [
   { id: 'all', label: 'Todas' },
@@ -18,8 +17,9 @@ function dayKey(date) {
   }).format(date);
 }
 
+// Medianoche de hoy en Argentina, en el formato sin zona con que Directus guarda published_at.
 export function startOfTodayIso(now = new Date()) {
-  return new Date(`${dayKey(now)}T00:00:00${ARGENTINA_OFFSET}`).toISOString();
+  return `${dayKey(now)}T00:00:00`;
 }
 
 // Los filtros viven en el servidor: un contador no puede depender de la página cargada.
