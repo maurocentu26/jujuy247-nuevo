@@ -54,7 +54,14 @@ Para garantizar que ningún token o credencial de Directus quede expuesto en el 
 | `PATCH` | `/api/panel/articles/[id]` | Actualización de campos de una noticia existente. |
 | `DELETE` | `/api/panel/articles/[id]` | Eliminación de noticia en Directus. |
 | `GET` | `/api/panel/categories` | Obtención de las secciones/categorías activas ordenadas por posición y nombre. |
+| `PATCH` | `/api/panel/categories` | Guarda el orden de las secciones. Body `{ "order": [id, ...] }` con **todas** las categorías; escribe `position` = 1..n. Devuelve 409 si la lista no coincide con las categorías actuales. |
 | `POST` | `/api/panel/upload` | Subida de imágenes a Directus (`POST /files`) con validación de tipo (JPG, PNG, WebP) y peso (< 10 MB). |
+
+### Orden de secciones (`/panel/secciones`)
+
+* Pantalla para reordenar las categorías arrastrando filas o con las flechas subir/bajar; el cambio se aplica al tocar **Guardar orden**.
+* El orden (`categories.position`) se usa en la portada, el menú superior y el pie del diario; se refleja en unos segundos sin deploy.
+* **Permiso necesario en Directus:** el rol de quien ordena debe tener permiso de **update** sobre la colección `categories` (al menos el campo `position`). Sin ese permiso, el panel muestra un aviso de falta de permiso (403).
 
 ---
 

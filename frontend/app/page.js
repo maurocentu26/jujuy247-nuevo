@@ -57,6 +57,11 @@ export async function NewsLanding() {
     const src = directusAssetUrl(getDirectusFileId(a.cover_image));
     return src ? <Image src={src} alt={a.title} width={720} height={460} sizes={hero ? '(max-width: 700px) 100vw, 360px' : '(max-width: 700px) 100vw, 400px'} preload={hero} className="redesign-photo" /> : null;
   };
+  // Small photo for the "Lo último" strip; decorative because the headline is the link.
+  const thumb = a => {
+    const src = directusAssetUrl(getDirectusFileId(a.cover_image));
+    return src ? <Link href={`/noticias/${encodeURIComponent(a.slug)}`} className="redesign-latest-thumb" tabIndex={-1} aria-hidden="true"><Image src={src} alt="" width={240} height={150} sizes="(max-width: 1000px) 88px, 200px" /></Link> : null;
+  };
   const story = (a, withImage = true) => <article className="redesign-story" key={a.id}><Link href={`/noticias/${encodeURIComponent(a.slug)}`}>{withImage ? picture(a) : null}<span className="redesign-category">{a.category?.name}</span><h3>{a.title}</h3></Link><p>{a.excerpt}</p><small>{formatRelativePublishedAt(a.published_at)}</small></article>;
   const ad = priority => {
     const ads = sortAdsByOrder(allAds.filter(a => String(a?.priority || '').toLowerCase() === priority));
@@ -65,8 +70,8 @@ export async function NewsLanding() {
     return ads.length || (slot && client) ? <aside className="redesign-ad" aria-label="Publicidad"><small>Publicidad</small>{slot && client ? <GoogleAdSlot client={client} slot={slot} variant="wide" /> : null}{ads.length ? <AdCarousel ads={ads} variant="wide" /> : null}</aside> : null;
   };
   return <main className="redesign-home">
-    {lead ? <><article className="redesign-lead"><div><span className="redesign-category">{lead.category?.name}</span><h1><Link href={`/noticias/${encodeURIComponent(lead.slug)}`}>{lead.title}</Link></h1><p>{lead.excerpt}</p><small>{formatRelativePublishedAt(lead.published_at)}</small></div><Link href={`/noticias/${encodeURIComponent(lead.slug)}`} aria-label={lead.title}>{picture(lead, true)}</Link></article><div className="redesign-secondary">{others.slice(0, 2).map(a => story(a, false))}</div></> : <section><h1>Actualidad</h1><p>No pudimos cargar las noticias. Volvé a intentarlo en unos minutos.</p></section>}
-    <section className="redesign-latest" aria-labelledby="latest-title"><h2 id="latest-title">Lo último</h2><div>{articles.slice(0, 5).map(a => <article key={a.id}><small>{formatRelativePublishedAt(a.published_at)}</small><h3><Link href={`/noticias/${encodeURIComponent(a.slug)}`}>{a.title}</Link></h3></article>)}</div></section>
+    {lead ? <><article className="redesign-lead"><div><span className="redesign-category">{lead.category?.name}</span><h1><Link href={`/noticias/${encodeURIComponent(lead.slug)}`}>{lead.title}</Link></h1><p>{lead.excerpt}</p><small>{formatRelativePublishedAt(lead.published_at)}</small></div><Link href={`/noticias/${encodeURIComponent(lead.slug)}`} aria-label={lead.title}>{picture(lead, true)}</Link></article><div className="redesign-secondary">{others.slice(0, 2).map(a => story(a))}</div></> : <section><h1>Actualidad</h1><p>No pudimos cargar las noticias. Volvé a intentarlo en unos minutos.</p></section>}
+    <section className="redesign-latest" aria-labelledby="latest-title"><h2 id="latest-title">Lo último</h2><div>{articles.slice(0, 5).map(a => <article key={a.id}>{thumb(a)}<div><small>{formatRelativePublishedAt(a.published_at)}</small><h3><Link href={`/noticias/${encodeURIComponent(a.slug)}`}>{a.title}</Link></h3></div></article>)}</div></section>
     {ad('high')}{ad('high-mid')}
     <ChannelVideos videos={videos} liveVideo={liveVideo} />
     {ad('mid')}
