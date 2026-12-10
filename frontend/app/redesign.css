@@ -138,12 +138,20 @@ button { cursor:pointer; }
   .is-compact .editorial-utility { font-size:11px; height:30px; }
   .is-compact .editorial-masthead { min-height:60px; }
   .redesign-home { padding:24px 20px 35px; }
-  .redesign-lead { display:flex; flex-direction:column; align-items:stretch; gap:20px; }
+  /* Mobile: the lead photo goes above its text, so each photo opens its own story. */
+  .redesign-lead { display:flex; flex-direction:column; align-items:stretch; gap:16px; }
+  .redesign-lead>a { order:-1; }
   .redesign-lead h1 { font-size:32px; }
   .redesign-lead p { font-size:18px; }
-  .redesign-lead .redesign-photo,.redesign-secondary .redesign-photo { height:180px; }
-  .redesign-secondary { display:block; }
-  .redesign-secondary .redesign-story+article { border-left:0; border-top:1px solid var(--color-border); padding:22px 0 0; margin-top:22px; }
+  .redesign-lead .redesign-photo { height:220px; }
+  /* Secondary stories become compact rows (headline + small photo) to read as separate items. */
+  .redesign-secondary { display:block; border-top-width:3px; border-top-color:var(--color-text); }
+  .redesign-secondary .redesign-story+article { border-left:0; border-top:1px solid var(--color-border); padding:18px 0 0; margin-top:18px; }
+  .redesign-secondary .redesign-story>a { display:grid; grid-template-columns:minmax(0,1fr) 104px; grid-template-rows:auto 1fr; column-gap:14px; }
+  .redesign-secondary .redesign-story>a>.redesign-photo { grid-column:2; grid-row:1 / span 2; width:104px; height:80px; margin:0; }
+  .redesign-secondary .redesign-category { grid-column:1; margin-bottom:6px; }
+  .redesign-secondary .redesign-story h3 { grid-column:1; font-size:19px; }
+  .redesign-secondary .redesign-story p { display:none; }
   .redesign-story-grid { grid-template-columns:1fr; gap:26px; }
   .redesign-latest { padding:20px; }
   .redesign-latest>div { grid-template-columns:1fr; gap:14px; }
