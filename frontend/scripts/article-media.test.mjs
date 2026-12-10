@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { galleryBlock, parseGallery } from '../lib/article-gallery.mjs';
-import { fromArgentinaInputValue, toArgentinaInputValue, validatePublishedAtInput } from '../lib/datetime.js';
+import { fromArgentinaInputValue, toArgentinaInputValue, toDirectusDateTime, validatePublishedAtInput } from '../lib/datetime.js';
 import { articleDescription } from '../lib/site.js';
 
 const A = 'https://cms.example.com/assets/8044d2a1-9a8d-420d-98ab-42c953724916';
@@ -12,8 +12,18 @@ test('a gallery block round-trips and keeps captions', () => {
   assert.ok(block.startsWith('```galeria\n') && block.endsWith('\n```'));
   const inner = block.split('\n').slice(1, -1).join('\n');
   assert.deepEqual(parseGallery(inner), [
-    { src: A, caption: 'Desfile central' },
-    { src: B, caption: '' },
+    { src: A, caption: 'Desfile central', credit: '' },
+    { src: B, caption: '', credit: '' },
+  ]);
+});
+
+test('a gallery block keeps photo credits', () => {
+  const block = galleryBlock([{ src: A, caption: 'Desfile', credit: 'Juan Pérez' }, { src: B, caption: 'Epígrafe', credit: 'Crédito' }]);
+  assert.ok(block.includes(`![Desfile | Juan Pérez](${A})`));
+  const inner = block.split('\n').slice(1, -1).join('\n');
+  assert.deepEqual(parseGallery(inner), [
+    { src: A, caption: 'Desfile', credit: 'Juan Pérez' },
+    { src: B, caption: '', credit: '' },
   ]);
 });
 
@@ -25,8 +35,8 @@ test('gallery lines accept a title as caption and skip unsafe or malformed lines
     `  ![Con espacios](${B})  `,
   ].join('\r\n'));
   assert.deepEqual(images, [
-    { src: A, caption: 'Epígrafe por título' },
-    { src: B, caption: 'Con espacios' },
+    { src: A, caption: 'Epígrafe por título', credit: '' },
+    { src: B, caption: 'Con espacios', credit: '' },
   ]);
 });
 
@@ -43,10 +53,21 @@ test('the API rejects future or invalid publication dates and leaves the field a
   const now = Date.parse('2026-11-10T17:30:00Z');
   assert.deepEqual(validatePublishedAtInput(undefined, now), { value: undefined });
   assert.deepEqual(validatePublishedAtInput(null, now), { value: null });
-  assert.deepEqual(validatePublishedAtInput('2026-11-01T12:00:00Z', now), { value: '2026-11-01T12:00:00.000Z' });
+  assert.deepEqual(validatePublishedAtInput('2026-11-01T12:00:00Z', now), { value: '2026-11-01T09:00:00' });
+  assert.deepEqual(validatePublishedAtInput('2026-11-01T09:00:00', now), { value: '2026-11-01T09:00:00' });
   assert.ok(validatePublishedAtInput('2026-11-11T12:00:00Z', now).error);
   assert.ok(validatePublishedAtInput('mañana', now).error);
   assert.ok(validatePublishedAtInput(12345, now).error);
+});
+
+// Directus guarda published_at sin zona: si recibe "Z" u offset, descarta la zona y
+// guarda la hora UTC, y el sitio la mostraría 3 h corrida.
+test('dates go to Directus in Argentina time without a time zone', () => {
+  assert.equal(toDirectusDateTime(new Date('2026-12-10T21:06:00Z')), '2026-12-10T18:06:00');
+  assert.equal(toDirectusDateTime('2026-12-10T18:06:00'), '2026-12-10T18:06:00');
+  assert.equal(toDirectusDateTime('2026-12-11T01:30:00Z'), '2026-12-10T22:30:00');
+  assert.equal(toDirectusDateTime('nada'), null);
+  assert.equal(toDirectusDateTime(null), null);
 });
 
 test('descriptions skip gallery blocks', () => {

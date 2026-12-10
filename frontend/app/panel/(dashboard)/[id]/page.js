@@ -36,12 +36,17 @@ export default async function EditarNoticiaPage({ params }) {
     'category.name',
   ].join(',');
 
+  // Créditos y destacada del diario. Si el script de migración todavía no corrió
+  // en Directus, se reintenta sin los campos nuevos para no romper el editor.
+  const extraFields = ['source_name', 'source_url', 'home_featured', 'cover_credit'];
+
   try {
-    const directusUrl = getDirectusUrl(`/items/articles/${id}?fields=${encodeURIComponent(fields)}`);
-    const res = await fetch(directusUrl, {
+    const load = fieldList => fetch(getDirectusUrl(`/items/articles/${id}?fields=${encodeURIComponent(fieldList)}`), {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
+    let res = await load([fields, ...extraFields].join(','));
+    if (res.status === 400 || res.status === 403) res = await load(fields);
 
     if (!res.ok) {
       notFound();

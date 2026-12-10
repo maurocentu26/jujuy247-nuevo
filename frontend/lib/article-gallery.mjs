@@ -3,11 +3,13 @@
 // Se guardan en el mismo Markdown del campo `content`, como un bloque cercado:
 //
 //   ```galeria
-//   ![Epígrafe de la primera foto](https://cms.../assets/ID)
+//   ![Epígrafe de la primera foto | Crédito](https://cms.../assets/ID)
 //   ![](https://cms.../assets/ID2)
 //   ```
 //
 // Así no hace falta un campo nuevo en Directus y la galería queda donde la ubica el redactor.
+
+import { splitCaptionCredit } from './image-credit.mjs';
 
 export const GALLERY_LANGUAGE = 'galeria';
 
@@ -22,7 +24,8 @@ function safeImageUrl(raw) {
   }
 }
 
-// Devuelve [{ src, caption }] con las líneas válidas; ignora el resto.
+// Devuelve [{ src, caption, credit }] con las líneas válidas; ignora el resto.
+// El texto admite "Epígrafe | Crédito" (ver lib/image-credit.mjs).
 export function parseGallery(source) {
   return String(source || '')
     .split(/\r?\n/)
@@ -32,8 +35,8 @@ export function parseGallery(source) {
       if (!match) return null;
       const src = safeImageUrl(match[2]);
       if (!src) return null;
-      const caption = (match[3] || match[1] || '').trim();
-      return { src, caption };
+      const { caption, credit } = splitCaptionCredit(match[3] || match[1] || '');
+      return { src, caption, credit };
     })
     .filter(Boolean);
 }
@@ -43,6 +46,9 @@ function escapeCaption(text) {
 }
 
 export function galleryBlock(images) {
-  const lines = images.map(({ src, caption }) => `![${escapeCaption(caption)}](${src})`);
+  const lines = images.map(({ src, caption, credit }) => {
+    const text = credit ? `${escapeCaption(caption)} | ${escapeCaption(credit)}` : escapeCaption(caption);
+    return `![${text}](${src})`;
+  });
   return `\`\`\`${GALLERY_LANGUAGE}\n${lines.join('\n')}\n\`\`\``;
 }

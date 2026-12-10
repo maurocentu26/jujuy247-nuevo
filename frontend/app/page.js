@@ -7,6 +7,7 @@ import {
   getDirectusFileId,
   getCategories,
   getFrontPageArticleInCategory,
+  getHomeFeaturedArticle,
   getOtherArticlesInCategory,
   getLatestArticles,
   getAds,
@@ -37,12 +38,13 @@ export const metadata = {
 
 export async function NewsLanding() {
   const channelId = process.env.YOUTUBE_CHANNEL_ID || (process.env.YOUTUBE_API_KEY && process.env.YOUTUBE_CHANNEL_HANDLE ? await getChannelIdForHandle({ apiKey: process.env.YOUTUBE_API_KEY, handle: process.env.YOUTUBE_CHANNEL_HANDLE }).catch(() => '') : '') || DEFAULT_YOUTUBE_CHANNEL_ID;
-  const [categories, articles, allAds, videos, liveVideo] = await Promise.all([
+  const [categories, articles, allAds, videos, liveVideo, homeFeatured] = await Promise.all([
     getCategories({ limit: 100 }).catch(() => []),
     getLatestArticles({ limit: 10 }).catch(() => []),
     getAds().catch(() => []),
     getLatestChannelVideos({ apiKey: process.env.YOUTUBE_API_KEY || '', channelId, limit: 10 }).catch(() => []),
     getLiveVideoForChannel({ apiKey: process.env.YOUTUBE_API_KEY || '', channelId }).catch(() => null),
+    getHomeFeaturedArticle(),
   ]);
   const sections = await Promise.all(sortCategoriesByPosition(categories).map(async category => {
     const [featured, latest] = await Promise.all([
@@ -51,7 +53,8 @@ export async function NewsLanding() {
     ]);
     return { category, items: [featured, ...latest].filter((a, i, all) => a && all.findIndex(b => b?.id === a.id) === i).slice(0, 3) };
   }));
-  const lead = sections.find(s => s.items.length)?.items[0] || articles[0];
+  // La "Destacada del diario" manda; si no hay una vigente, la primera noticia de la primera sección.
+  const lead = homeFeatured || sections.find(s => s.items.length)?.items[0] || articles[0];
   const others = sections.flatMap(s => s.items).filter((a, i, all) => a.id !== lead?.id && all.findIndex(b => b.id === a.id) === i);
   const picture = (a, hero = false) => {
     const src = directusAssetUrl(getDirectusFileId(a.cover_image));

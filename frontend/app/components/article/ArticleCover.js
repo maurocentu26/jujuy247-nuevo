@@ -1,17 +1,21 @@
 import Image from 'next/image';
 import { coverFrame } from '../../../lib/article-layout.mjs';
+import { creditLabel } from '../../../lib/image-credit.mjs';
 
 // The photo is always shown whole (object-fit: contain). When its shape does
 // not match the frame, a blurred copy of the same photo fills the bands, the
 // way most news sites present vertical flyers and square photos.
-export default function ArticleCover({ src, file, alt }) {
+export default function ArticleCover({ src, file, alt, credit }) {
   if (!src) return null;
   const frame = coverFrame(file);
   const needsBackdrop = !(frame.fillsDesktop && frame.fillsMobile);
   const width = Number(file?.width) || 1600;
   const height = Number(file?.height) || 900;
+  // Va fuera del <figure>: el marco recorta lo que no entra en su proporción.
+  const creditText = creditLabel(credit);
 
   return (
+    <>
     <figure
       className="article-cover"
       data-orientation={frame.orientation}
@@ -40,5 +44,7 @@ export default function ArticleCover({ src, file, alt }) {
         className="article-cover-photo"
       />
     </figure>
+    {creditText ? <p className="article-cover-credit">{creditText}</p> : null}
+    </>
   );
 }

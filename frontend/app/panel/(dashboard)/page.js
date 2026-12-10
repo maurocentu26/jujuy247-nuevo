@@ -6,6 +6,7 @@ import { FiExternalLink, FiImage, FiPlus, FiTrash2, FiX } from 'react-icons/fi';
 import BrandMark from '../components/BrandMark';
 import ThemeToggle from '../components/ThemeToggle';
 import { coverFileId, EDITORIAL_VIEWS, formatArticleWhen } from '../../../lib/panel-views.mjs';
+import { homeFeaturedStatus } from '../../../lib/home-featured.mjs';
 
 const PAGE_SIZE = 50;
 const directusBase = (process.env.NEXT_PUBLIC_DIRECTUS_URL || 'http://localhost:8055').replace(/\/$/, '');
@@ -216,7 +217,9 @@ export default function PanelArticlesPage() {
                     <span className="mesa-row-main">
                       <span className="mesa-row-title">{article.title}</span>
                       <span className="mesa-row-meta">
-                        <span>{article.category?.name || 'Sin sección'}</span>                      </span>
+                        <span>{article.category?.name || 'Sin sección'}</span>
+                        {homeFeaturedStatus(article).state === 'active' ? <span className="mesa-row-front">Destacada del diario</span> : null}
+                      </span>
                     </span>
                     <span className="mesa-row-side">
                       <span className={`mesa-status mesa-status-${article.status}`}>{statusLabel(article.status)}</span>

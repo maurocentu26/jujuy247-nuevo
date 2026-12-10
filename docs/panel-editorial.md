@@ -156,3 +156,29 @@ Esta sección reemplaza lo descripto arriba sobre barra lateral, encabezado, pes
   ````
 
   `GalleryAwarePre` lo reconoce en el diario y en las vistas previas del panel, y `ArticleGallery` muestra la grilla y el visor a pantalla completa, que se usa con flechas, teclado y deslizando en el celular. Las miniaturas se piden achicadas a Directus (`?width=`). Formato y lectura en `lib/article-gallery.mjs`.
+
+## 8. Destacada del diario y créditos (diciembre de 2026)
+
+> **Antes de publicar esta versión** hay que crear dos campos en Directus, una sola vez:
+>
+> ```bash
+> cd frontend
+> DIRECTUS_URL=https://directus-production-244d.up.railway.app DIRECTUS_ADMIN_TOKEN=<token de admin> node scripts/directus-add-fields.mjs --dry-run
+> DIRECTUS_URL=https://directus-production-244d.up.railway.app DIRECTUS_ADMIN_TOKEN=<token de admin> node scripts/directus-add-fields.mjs
+> ```
+>
+> Crea `articles.home_featured` (boolean) y `articles.cover_credit` (texto) y los suma a la lectura pública de `articles`. Se puede correr más de una vez: no repite lo que ya existe. El token se genera en Directus → perfil del administrador → *Token* (guardar el usuario después de generarlo). Mientras el script no corra, todo sigue funcionando y las noticias se guardan, pero Directus **descarta** «Destacada del diario» y «Crédito de la foto»: no tienen efecto hasta crear los campos.
+
+**Fechas de publicación.** `published_at` es un dateTime *sin zona*: Directus guarda la hora tal cual la recibe y el sitio la lee como hora de Argentina. Hasta diciembre de 2026 el panel la mandaba en UTC, así que cada guardado de una nota publicada la corría 3 h hacia adelante. Ahora el panel y la API la mandan en hora de Argentina sin zona (`toDirectusDateTime` en `lib/datetime.js`). Las notas guardadas antes pueden tener la hora corrida; se corrigen a mano desde el editor si hace falta.
+
+### Destacada del diario
+* Switch **«Destacada del diario»** en *Ubicación en portada*. La nota encabeza la portada durante **24 h desde su fecha de publicación**, o hasta que se desmarque, lo que pase primero.
+* Si hay varias vigentes, se muestra la publicada más recientemente. Si no hay ninguna, la portada usa la regla anterior (primera noticia de la primera sección).
+* El editor indica hasta cuándo queda destacada y avisa si la nota ya tiene más de 24 h. La lista muestra la etiqueta «Destacada del diario» mientras está vigente.
+* El switch anterior pasó a llamarse **«Destacar en su sección»** (campo `front_page`, sin cambios de comportamiento).
+* Lógica: `lib/home-featured.mjs` (el corte de 24 h se calcula con `parsePublishedAt`, igual que las fechas que ve el lector) y `getHomeFeaturedArticle` en `lib/directus.js`.
+
+### Créditos
+* **Créditos / Fuente** de la noticia: campos existentes `source_name` y `source_url` (enlace opcional). Se muestran arriba de la nota como «Fuente: …».
+* **Crédito de la foto principal**: campo `cover_credit`, debajo de la foto como «Foto: …».
+* **Fotos del cuerpo y galerías**: el texto de cada foto admite `Epígrafe | Crédito`. Lo que está a la derecha de la primera `|` es el crédito y se muestra como «Foto: …». Sin `|` es solo epígrafe (notas anteriores). Los textos de ejemplo «Epígrafe» y «Crédito» no se publican si quedan sin reemplazar. Lógica en `lib/image-credit.mjs`.
