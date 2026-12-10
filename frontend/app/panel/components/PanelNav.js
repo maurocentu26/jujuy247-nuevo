@@ -2,13 +2,15 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { FiExternalLink, FiFileText, FiImage, FiLogOut } from 'react-icons/fi';
+import { FiExternalLink, FiFileText, FiImage, FiList, FiLogOut } from 'react-icons/fi';
 import BrandMark from './BrandMark';
 
 export default function PanelNav({ user }) {
   const pathname = usePathname();
   const router = useRouter();
   const inFlyers = pathname?.startsWith('/panel/flyers');
+  const inSections = pathname?.startsWith('/panel/secciones');
+  const inArticles = !inFlyers && !inSections;
 
   async function handleLogout() {
     try {
@@ -30,13 +32,17 @@ export default function PanelNav({ user }) {
         <BrandMark size={36} />
       </Link>
 
-      <Link href="/panel" className="panel-nav-item" aria-current={inFlyers ? undefined : 'page'}>
+      <Link href="/panel" className="panel-nav-item" aria-current={inArticles ? 'page' : undefined}>
         <FiFileText size={20} aria-hidden="true" />
         <span>Noticias</span>
       </Link>
       <Link href="/panel/flyers" className="panel-nav-item" aria-current={inFlyers ? 'page' : undefined}>
         <FiImage size={20} aria-hidden="true" />
         <span>Flyers</span>
+      </Link>
+      <Link href="/panel/secciones" className="panel-nav-item" aria-current={inSections ? 'page' : undefined}>
+        <FiList size={20} aria-hidden="true" />
+        <span>Secciones</span>
       </Link>
 
       <div className="panel-nav-end">
