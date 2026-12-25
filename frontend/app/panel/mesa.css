@@ -187,6 +187,39 @@
 .studio-result strong { display: block; font-family: var(--panel-font-title); font-size: 14.5px; font-weight: 600; line-height: 1.26; overflow-wrap: anywhere; }
 .studio-result span { display: block; margin-top: 3px; color: var(--panel-muted); font-size: 13px; }
 .studio-empty { margin: 0; padding: 20px 8px; color: var(--panel-muted); text-align: center; }
+.studio-result.studio-free { border: 1px dashed var(--panel-field); }
+.studio-result.studio-free[aria-pressed="true"] { border-style: solid; border-color: var(--panel-red-ink); }
+.studio-free-note { margin: 0; padding: 8px 10px; background: var(--panel-surface-2); border-radius: var(--panel-radius); font-size: 14px; font-weight: 600; }
+.studio-hint { color: var(--panel-muted); font-size: 13px; }
+
+/* Diseños de portada y carrusel */
+.studio-group { display: flex; flex-direction: column; }
+.studio-mode { align-self: flex-start; }
+.studio-mode button { min-width: 108px; }
+.studio-templates, .studio-slide-photo { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.studio-template-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.studio-template { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: var(--panel-radius); cursor: pointer; text-align: center; }
+.studio-template canvas { display: block; border-radius: 4px; }
+.studio-template span { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
+.studio-template.is-selected { border-color: var(--panel-red-ink); background: var(--panel-red-soft); }
+.studio-template:has(input:focus-visible) { outline: 3px solid #4cc3ff; outline-offset: 1px; }
+.studio-strip { width: min(720px, 100%); display: flex; flex-direction: column; gap: 8px; }
+.studio-strip-list { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; }
+.studio-strip-item, .studio-strip-add {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px;
+  background: transparent; color: var(--panel-ink); border: 2px solid transparent; border-radius: var(--panel-radius); font-size: 12.5px; font-weight: 600;
+}
+.studio-strip-item canvas { display: block; border-radius: 4px; }
+.studio-strip-item[aria-selected="true"] { border-color: var(--panel-red-ink); background: var(--panel-red-soft); }
+.studio-strip-add { width: 76px; min-height: 113px; justify-content: center; border: 2px dashed var(--panel-field); }
+.studio-strip-add span { font-size: 28px; line-height: 1; }
+.studio-strip-add:disabled { opacity: 0.5; cursor: not-allowed; }
+.studio-strip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.studio-slide-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.studio-slide-head strong { font-family: var(--panel-font-title); font-size: 16px; }
+.studio-slide-order { display: flex; gap: 6px; }
+.studio-slide-order .btn-secondary { min-width: 44px; justify-content: center; }
+.studio-slide-order .is-danger { color: var(--panel-danger); }
 
 .studio-stage { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 16px; background: var(--panel-stage); }
 .studio-canvas-wrap { position: relative; width: min(480px, 100%); aspect-ratio: 4 / 5; background: #000; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.26); }
@@ -272,10 +305,11 @@
   .studio-results { flex-direction: column; }
   .studio-result { flex: none; }
   .studio-fields { order: 3; border-left: 0; }
-  .studio-mobile-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: -14px -16px 0; border-bottom: 1px solid var(--panel-border); }
+  .studio-mobile-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: -14px -16px 0; border-bottom: 1px solid var(--panel-border); }
   .studio-mobile-tabs button { height: 48px; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--panel-muted); font-weight: 600; }
   .studio-mobile-tabs button[aria-selected="true"] { color: var(--panel-red-ink); border-bottom-color: var(--panel-red); font-weight: 700; }
   .studio-fields [data-group] { display: none; }
+  .studio-fields[data-tab="diseno"] [data-group="diseno"],
   .studio-fields[data-tab="texto"] [data-group="texto"],
   .studio-fields[data-tab="foto"] [data-group="foto"],
   .studio-fields[data-tab="etiquetas"] [data-group="etiquetas"] { display: flex; }
