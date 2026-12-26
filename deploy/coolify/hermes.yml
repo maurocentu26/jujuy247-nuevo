@@ -1,0 +1,29 @@
+# Hermes Agent para Coolify (recurso "Docker Compose"). Guía: docs/migracion-contabo-coolify.md
+#
+# Hermes lee contenido ajeno y puede ejecutar comandos, así que se lo trata como no confiable:
+#  - NO activar "Connect To Predefined Network": no tiene que ver la base de datos.
+#  - NO montar /var/run/docker.sock ni carpetas del servidor.
+#  - Habla con Directus por HTTPS, con un usuario que solo puede crear borradores.
+#  - Sin `ports`: Telegram no necesita ninguno.
+services:
+  hermes:
+    # Fijar una versión concreta, no `latest`.
+    image: nousresearch/hermes-agent:${HERMES_VERSION:?}
+    command: gateway run
+    restart: unless-stopped
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:?}
+      # IDs numéricos de Telegram separados por coma. Nunca dejarlo abierto a cualquiera.
+      - TELEGRAM_ALLOWED_USERS=${TELEGRAM_ALLOWED_USERS:?}
+      - DIRECTUS_URL=${DIRECTUS_URL:?}
+      # Token del usuario bot. Nunca uno de administrador.
+      - DIRECTUS_BOT_TOKEN=${DIRECTUS_BOT_TOKEN:?}
+    volumes:
+      # Un solo contenedor por volumen: dos a la vez corrompen los datos.
+      - hermes_data:/opt/data
+    shm_size: 1g
+    mem_limit: 4g
+    cpus: 2
+
+volumes:
+  hermes_data:

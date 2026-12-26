@@ -47,6 +47,23 @@ test('extractDirectusAssetId accepts valid Directus assets and rejects unsafe or
   assert.equal(extractDirectusAssetId(''), null);
 });
 
+test('photos stored with a previous Directus domain keep working after a move', () => {
+  const legacy = 'https://old-cms.example.com';
+  const stored = `${legacy}/assets/${SAMPLE_UUID}`;
+  const previous = process.env.NEXT_PUBLIC_DIRECTUS_LEGACY_ORIGINS;
+  try {
+    delete process.env.NEXT_PUBLIC_DIRECTUS_LEGACY_ORIGINS;
+    assert.equal(extractDirectusAssetId(stored), null);
+    process.env.NEXT_PUBLIC_DIRECTUS_LEGACY_ORIGINS = ` ${legacy}/ , no-es-una-url`;
+    assert.equal(mediaAssetUrl(stored, 1200), `/api/media/${SAMPLE_UUID}?w=1200`);
+    assert.equal(extractDirectusAssetId(`${legacy}/server/info`), null);
+    assert.equal(extractDirectusAssetId(`https://example.com/assets/${SAMPLE_UUID}`), null);
+  } finally {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_DIRECTUS_LEGACY_ORIGINS;
+    else process.env.NEXT_PUBLIC_DIRECTUS_LEGACY_ORIGINS = previous;
+  }
+});
+
 test('imageLoader routes Directus assets to /api/media buckets and leaves local static assets intact', () => {
   const origin = new URL(process.env.NEXT_PUBLIC_DIRECTUS_URL || 'http://localhost:8055').origin;
 

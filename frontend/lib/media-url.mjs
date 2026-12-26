@@ -16,16 +16,25 @@ export function pickMediaWidth(width) {
   return 1200;
 }
 
-function configuredDirectusOrigin() {
+function originOf(raw) {
   try {
-    return new URL(process.env.NEXT_PUBLIC_DIRECTUS_URL || 'http://localhost:8055').origin;
+    return new URL(raw).origin;
   } catch {
     return null;
   }
 }
 
+// El origen actual más los anteriores (separados por coma). Las notas guardan la URL
+// completa de sus fotos: al mudar Directus, las viejas siguen apuntando al dominio anterior.
+function knownDirectusOrigins() {
+  const legacy = (process.env.NEXT_PUBLIC_DIRECTUS_LEGACY_ORIGINS || '').split(',');
+  return [process.env.NEXT_PUBLIC_DIRECTUS_URL || 'http://localhost:8055', ...legacy]
+    .map(raw => originOf(raw.trim()))
+    .filter(Boolean);
+}
+
 /**
- * Extracts a Directus file UUID from a raw ID, `/assets/<id>`, or configured Directus URL.
+ * Extracts a Directus file UUID from a raw ID, `/assets/<id>`, or a current/legacy Directus URL.
  * Rejects URLs with credentials or mismatched origins.
  */
 export function extractDirectusAssetId(src) {
@@ -50,8 +59,7 @@ export function extractDirectusAssetId(src) {
     const url = new URL(trimmed);
     if (!['http:', 'https:'].includes(url.protocol)) return null;
     if (url.username || url.password) return null;
-    const expectedOrigin = configuredDirectusOrigin();
-    if (!expectedOrigin || url.origin !== expectedOrigin) return null;
+    if (!knownDirectusOrigins().includes(url.origin)) return null;
     const match = url.pathname.match(ASSETS_PATH_RE);
     return match ? match[1] : null;
   } catch {
