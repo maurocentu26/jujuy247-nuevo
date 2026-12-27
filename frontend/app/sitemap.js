@@ -8,6 +8,7 @@ export default async function sitemap() {
   const [categories, articles] = await Promise.all([getCategories({ limit: -1 }), getSitemapArticles()]);
   const entries = [
     { url: getSiteUrl() },
+    { url: `${getSiteUrl()}/politica-de-privacidad` },
     ...categories.filter((category) => category.slug).map((category) => ({ url: categoryUrl(category.slug) })),
   ];
   for (const article of articles) {

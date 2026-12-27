@@ -33,6 +33,7 @@ import { createZip } from '../../../../lib/flyer/zip.mjs';
 import { renderClosing, renderFlyer, renderSlide } from '../../../../lib/flyer/render.js';
 import { DEFAULT_FILTER, normalizeFilter } from '../../../../lib/flyer/filters.mjs';
 import FilterPicker from './FilterPicker';
+import PublishDialog from './PublishDialog';
 import SlideEditor from './SlideEditor';
 import SlideStrip from './SlideStrip';
 import TemplatePicker from './TemplatePicker';
@@ -158,6 +159,7 @@ export default function FlyerStudio({ initialId, startFree = false, family }) {
   const [guides, setGuides] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState('');
+  const [publishing, setPublishing] = useState(false);
   const [note, setNote] = useState(null);
 
   // Lo que depende del navegador se detecta una sola vez al montar.
@@ -553,6 +555,20 @@ export default function FlyerStudio({ initialId, startFree = false, family }) {
     return isFree ? fields.title : article.slug;
   }
 
+  // Todas las placas, en orden, dibujadas fuera de pantalla.
+  async function renderAll(type) {
+    const canvas = document.createElement('canvas');
+    canvas.width = FLYER.width;
+    canvas.height = FLYER.height;
+    const ctx = canvas.getContext('2d');
+    const blobs = [];
+    for (let index = 0; index < items.length; index += 1) {
+      paintItem(ctx, index);
+      blobs.push(await canvasBlob(canvas, type, 0.92));
+    }
+    return blobs;
+  }
+
   async function handleDownload() {
     if (!canExport) return;
     setBusy('download');
@@ -560,15 +576,9 @@ export default function FlyerStudio({ initialId, startFree = false, family }) {
       const wantsWebp = format === 'WebP' && webpSupported;
       const type = wantsWebp ? 'image/webp' : 'image/png';
       if (fields.carousel && items.length > 1) {
-        const canvas = document.createElement('canvas');
-        canvas.width = FLYER.width;
-        canvas.height = FLYER.height;
-        const ctx = canvas.getContext('2d');
         const files = [];
         let extension = 'png';
-        for (let index = 0; index < items.length; index += 1) {
-          paintItem(ctx, index);
-          const blob = await canvasBlob(canvas, type, 0.92);
+        for (const [index, blob] of (await renderAll(type)).entries()) {
           extension = blob.type === 'image/webp' ? 'webp' : 'png';
           files.push({ name: `${String(index + 1).padStart(2, '0')}.${extension}`, data: new Uint8Array(await blob.arrayBuffer()) });
         }
@@ -684,6 +694,17 @@ export default function FlyerStudio({ initialId, startFree = false, family }) {
           <button type="button" className="btn-secondary" disabled={!canExport} onClick={handleCopy}>
             {busy === 'copy' ? 'Copiando…' : isCarousel ? 'Copiar placa' : 'Copiar imagen'}
           </button>
+          {article && !isFree && (
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={!canExport || article.status !== 'published'}
+              title={article.status === 'published' ? undefined : 'Primero publicá la noticia en el diario'}
+              onClick={() => setPublishing(true)}
+            >
+              Publicar en redes
+            </button>
+          )}
           <button type="button" className="btn-primary" disabled={!canExport} onClick={handleDownload}>
             {busy === 'download' ? 'Generando…' : downloadLabel}
           </button>
@@ -926,6 +947,10 @@ export default function FlyerStudio({ initialId, startFree = false, family }) {
           )}
         </section>
       </div>
+
+      {publishing && (
+        <PublishDialog article={article} buildImages={() => renderAll('image/jpeg')} onClose={() => setPublishing(false)} />
+      )}
     </>
   );
 }

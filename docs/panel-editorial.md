@@ -186,3 +186,35 @@ Esta sección reemplaza lo descripto arriba sobre barra lateral, encabezado, pes
 * **Créditos / Fuente** de la noticia: campos existentes `source_name` y `source_url` (enlace opcional). Se muestran arriba de la nota como «Fuente: …».
 * **Crédito de la foto principal**: campo `cover_credit`, debajo de la foto como «Foto: …».
 * **Fotos del cuerpo y galerías**: el texto de cada foto admite `Epígrafe | Crédito`. Lo que está a la derecha de la primera `|` es el crédito y se muestra como «Foto: …». Sin `|` es solo epígrafe (notas anteriores). Los textos de ejemplo «Epígrafe» y «Crédito» no se publican si quedan sin reemplazar. Lógica en `lib/image-credit.mjs`.
+
+## 9. Publicar en redes (diciembre de 2026)
+
+Desde el Estudio de Flyers, **Publicar en redes** lleva la placa o el carrusel a Facebook e Instagram y deja el enlace a la noticia en el primer comentario. Solo funciona con noticias ya publicadas en el diario.
+
+### Uso
+* El diálogo propone un texto y un primer comentario por red; los dos se editan. Si el comentario queda vacío, no se comenta.
+* Facebook hace clickeable el enlace del comentario. **Instagram lo muestra como texto**: no se puede tocar.
+* El historial de la noticia muestra el resultado por red, quién publicó y el enlace al post. Si falla solo el comentario, **Reintentar** repite el comentario y no el post.
+* Si se cortó la conexión y no se sabe si salió, el panel pide revisar la red antes de reintentar. Si la noticia ya se publicó en esa red, pide confirmación.
+
+### Cómo funciona
+* `lib/social/service.mjs` tiene las reglas; `facebook.mjs` e `instagram.mjs` hablan con la Graph API; `store.mjs` guarda el historial en Directus; `context.js` une todo con la sesión del panel.
+* `GET` y `POST /api/panel/social/posts`, y `POST /api/panel/social/posts/[id]/retry`. Cada red se publica en un pedido aparte.
+* Las placas se exportan en JPEG de 1080×1350 y se suben a Directus. Meta las descarga desde `NEXT_PUBLIC_DIRECTUS_URL/assets/ID`, así que esa dirección tiene que ser pública y con HTTPS.
+* Una publicación no se duplica por doble clic (`idempotency_key` única) ni por reintentos simultáneos (`social_post_claims`, clave única por intento).
+* El límite de 300 caracteres del primer comentario en Instagram es un margen propio: la documentación consultada no publica uno.
+
+### Puesta en marcha
+1. Crear las tablas, una sola vez, con el rol de quienes publican:
+
+   ```bash
+   cd frontend
+   DIRECTUS_URL=<Directus> DIRECTUS_ADMIN_TOKEN=<token de admin> node scripts/directus-social-schema.mjs --roles=<Rol> --dry-run
+   DIRECTUS_URL=<Directus> DIRECTUS_ADMIN_TOKEN=<token de admin> node scripts/directus-social-schema.mjs --roles=<Rol>
+   ```
+
+2. Cargar las variables `SOCIAL_*` y `META_*` de `.env.local.example`. El token es del usuario del sistema, con permisos `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_read_user_content`, `instagram_basic`, `instagram_content_publish` e `instagram_manage_comments`.
+3. Comprobar la conexión, sin publicar nada: `node --env-file=.env.local scripts/social-check.mjs`.
+4. Publicar de verdad exige `SOCIAL_DRY_RUN=0`. Con otro valor, o sin la variable, todo se simula.
+
+Mientras la app de Meta esté en modo Desarrollo, lo que publica solo lo ven quienes tienen un rol en ella. Para el público hay que pasarla a modo Activo.
