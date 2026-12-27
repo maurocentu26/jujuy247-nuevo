@@ -134,9 +134,13 @@ Esta sección reemplaza lo descripto arriba sobre barra lateral, encabezado, pes
 * **Noticias:** los contadores son los filtros (`EDITORIAL_VIEWS` en `lib/panel-views.mjs`) y se calculan en el servidor con `GET /api/panel/articles/stats`, de modo que no dependen de las notas cargadas. El listado acepta `view` y pagina con «Cargar más noticias».
 * **Editor:** las acciones viven en la barra superior. En una nota publicada no existe «Guardar borrador»: hay «Actualizar», que conserva la fecha de publicación, y «Pasar a borrador», ambas con confirmación.
 
-### Estudio de Flyers (`/panel/flyers?noticia=ID`)
+### Estudio de Flyers (`/panel/flyers?noticia=ID` o `/panel/flyers?libre`)
 
 * **Render:** Canvas 2D nativo en el navegador, a 1080×1350. `lib/flyer/render.js` dibuja y `lib/flyer/layout.mjs` calcula cortes de línea, tamaños y encuadre. La vista previa y el archivo exportado son el mismo lienzo.
+* **Texto sin límites:** título y bajada no tienen tope de caracteres ni de renglones. El bloque crece hacia arriba desde la base y, si no entra, baja de tamaño por escalones (título de 60 a 18 px, bajada de 30 a 16 px) hasta caber debajo de la etiqueta superior. Una palabra más ancha que el flyer se parte solo si no entra ni al tamaño mínimo. Únicamente un texto enorme, que no cabe ni en letra mínima, muestra un aviso, y aun así se puede exportar. Para exportar solo hacen falta un título y una foto.
+* **Diseños de portada:** cinco, en `lib/flyer/templates.mjs` (geometría y cajas de texto) y `render.js` (dibujo). **Clásico** (foto completa, título abajo), **Franja** (foto arriba y título sobre un bloque negro que crece con el texto), **Último momento** (banda roja y cada línea del titular sobre un recuadro blanco; la etiqueta superior se suma a la banda), **Declaración** (comillas rojas; la bajada pasa a ser «Quién lo dijo» y se firma con raya) y **Recuadro claro** (fondo blanco, foto enmarcada y logo oscuro `logo3.png`; las placas del carrusel también salen claras). Cada miniatura del selector se dibuja con los textos y la foto actuales.
+* **Carrusel:** el formato «Carrusel» suma placas detrás de la portada. «Armar con el desarrollo de la nota» lee el `content` de la noticia (`lib/flyer/carousel.mjs`): separa por subtítulos `##`, junta párrafos hasta unos 420 caracteres por placa, corta entre oraciones y arma hasta 8 placas, que después se editan, reordenan o quitan. Cada placa lleva un subtítulo opcional, el texto (cada renglón nuevo es un párrafo) y foto a elección: ninguna, la de portada u otra subida a mano. La placa final «Leé la nota completa en www.jujuy247.com.ar» es opcional. El total no pasa de 20 placas, el máximo de Instagram. El filtro de foto se aplica a todo el carrusel. La descarga es un ZIP sin compresión (`lib/flyer/zip.mjs`) con `01.png`, `02.png`, etc.; «Copiar placa» copia la que está en pantalla. Las fotos subidas a placas no se guardan al recargar: los textos sí.
+* **Flyer libre:** la opción «Flyer libre» del selector, o `?libre` en la dirección, arma un flyer sin noticia asociada: textos en blanco, etiquetas vacías y foto subida a mano. Sus textos se guardan en `localStorage` con la clave `flyer-draft:v1:libre`, y el archivo toma el nombre del título.
 * **Datos:** el flyer se arma con la noticia, pero editarlo no la modifica. Los ajustes quedan por noticia en `localStorage` (`flyer-draft:v1:ID`); una foto reemplazada no se sube a Directus ni se conserva al recargar.
 * **Fotos:** `GET /api/panel/flyer-image?id=` exige sesión, entrega la imagen en el mismo origen y fija el tamaño en el servidor para no superar el límite de respuesta de Vercel.
 * **Marca:** `public/logo3-white.png` es el logo oficial `logo-main3(fix-size white-text).png`. `public/isotipo.png` e `isotipo-white.png` son recortes de los logos oficiales.
@@ -182,3 +186,35 @@ Esta sección reemplaza lo descripto arriba sobre barra lateral, encabezado, pes
 * **Créditos / Fuente** de la noticia: campos existentes `source_name` y `source_url` (enlace opcional). Se muestran arriba de la nota como «Fuente: …».
 * **Crédito de la foto principal**: campo `cover_credit`, debajo de la foto como «Foto: …».
 * **Fotos del cuerpo y galerías**: el texto de cada foto admite `Epígrafe | Crédito`. Lo que está a la derecha de la primera `|` es el crédito y se muestra como «Foto: …». Sin `|` es solo epígrafe (notas anteriores). Los textos de ejemplo «Epígrafe» y «Crédito» no se publican si quedan sin reemplazar. Lógica en `lib/image-credit.mjs`.
+
+## 9. Publicar en redes (diciembre de 2026)
+
+Desde el Estudio de Flyers, **Publicar en redes** lleva la placa o el carrusel a Facebook e Instagram y deja el enlace a la noticia en el primer comentario. Solo funciona con noticias ya publicadas en el diario.
+
+### Uso
+* El diálogo propone un texto y un primer comentario por red; los dos se editan. Si el comentario queda vacío, no se comenta.
+* Facebook hace clickeable el enlace del comentario. **Instagram lo muestra como texto**: no se puede tocar.
+* El historial de la noticia muestra el resultado por red, quién publicó y el enlace al post. Si falla solo el comentario, **Reintentar** repite el comentario y no el post.
+* Si se cortó la conexión y no se sabe si salió, el panel pide revisar la red antes de reintentar. Si la noticia ya se publicó en esa red, pide confirmación.
+
+### Cómo funciona
+* `lib/social/service.mjs` tiene las reglas; `facebook.mjs` e `instagram.mjs` hablan con la Graph API; `store.mjs` guarda el historial en Directus; `context.js` une todo con la sesión del panel.
+* `GET` y `POST /api/panel/social/posts`, y `POST /api/panel/social/posts/[id]/retry`. Cada red se publica en un pedido aparte.
+* Las placas se exportan en JPEG de 1080×1350 y se suben a Directus. Meta las descarga desde `NEXT_PUBLIC_DIRECTUS_URL/assets/ID`, así que esa dirección tiene que ser pública y con HTTPS.
+* Una publicación no se duplica por doble clic (`idempotency_key` única) ni por reintentos simultáneos (`social_post_claims`, clave única por intento).
+* El límite de 300 caracteres del primer comentario en Instagram es un margen propio: la documentación consultada no publica uno.
+
+### Puesta en marcha
+1. Crear las tablas, una sola vez, con el rol de quienes publican:
+
+   ```bash
+   cd frontend
+   DIRECTUS_URL=<Directus> DIRECTUS_ADMIN_TOKEN=<token de admin> node scripts/directus-social-schema.mjs --roles=<Rol> --dry-run
+   DIRECTUS_URL=<Directus> DIRECTUS_ADMIN_TOKEN=<token de admin> node scripts/directus-social-schema.mjs --roles=<Rol>
+   ```
+
+2. Cargar las variables `SOCIAL_*` y `META_*` de `.env.local.example`. El token es del usuario del sistema, con permisos `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_read_user_content`, `instagram_basic`, `instagram_content_publish` e `instagram_manage_comments`.
+3. Comprobar la conexión, sin publicar nada: `node --env-file=.env.local scripts/social-check.mjs`.
+4. Publicar de verdad exige `SOCIAL_DRY_RUN=0`. Con otro valor, o sin la variable, todo se simula.
+
+Mientras la app de Meta esté en modo Desarrollo, lo que publica solo lo ven quienes tienen un rol en ella. Para el público hay que pasarla a modo Activo.
