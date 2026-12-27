@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { mediaAssetUrl } from '../../../lib/media-url.mjs';
 import {
   FiArrowLeft,
   FiBold,
@@ -36,6 +37,11 @@ import { formatPublishedAt, fromArgentinaInputValue, toArgentinaInputValue } fro
 import { homeFeaturedStatus, HOME_FEATURED_HOURS } from '../../../lib/home-featured.mjs';
 import { CAPTION_PLACEHOLDER, CREDIT_PLACEHOLDER, IMAGE_TEXT_TEMPLATE } from '../../../lib/image-credit.mjs';
 import ThemeToggle from './ThemeToggle';
+
+const SPLIT_PREVIEW_COMPONENTS = {
+  pre: GalleryAwarePre,
+  img: ({ node, src, alt, ...props }) => <img {...props} src={mediaAssetUrl(src, 800) || src} alt={alt || ''} />,
+};
 
 const CONFIRM_COPY = {
   publish: {
@@ -886,7 +892,7 @@ export default function ArticleEditor({ initialArticle = null }) {
                     <div className="split-preview-header">Vista previa en vivo</div>
                     <div className="article-reading" style={{ fontSize: '16px', lineHeight: '1.6' }}>
                       {formData.content ? (
-                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ pre: GalleryAwarePre }}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm]} components={SPLIT_PREVIEW_COMPONENTS}>
                           {formData.content}
                         </ReactMarkdown>
                       ) : (

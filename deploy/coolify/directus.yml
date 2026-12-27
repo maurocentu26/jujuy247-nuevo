@@ -1,0 +1,46 @@
+# Directus para Coolify (recurso "Docker Compose"). Guía: docs/migracion-contabo-coolify.md
+#
+# PostgreSQL va aparte, como recurso de base de datos de Coolify, para usar sus backups a R2.
+# En este recurso hay que activar "Connect To Predefined Network" para que llegue a la base.
+# Sin `ports`: el proxy de Coolify da el HTTPS. Publicar el 8055 lo dejaría abierto a internet.
+services:
+  directus:
+    # Misma versión que Railway. No actualizar durante la migración.
+    image: directus/directus:10.13.4
+    restart: unless-stopped
+    environment:
+      # Le indica a Coolify que el dominio apunta al puerto 8055.
+      - SERVICE_URL_DIRECTUS_8055
+
+      # Copiar los de Railway: con otros se cierran todas las sesiones.
+      - KEY=${DIRECTUS_KEY:?}
+      - SECRET=${DIRECTUS_SECRET:?}
+      - PUBLIC_URL=${DIRECTUS_PUBLIC_URL:?}
+
+      - DB_CLIENT=pg
+      - DB_HOST=${DB_HOST:?}
+      - DB_PORT=5432
+      - DB_DATABASE=${DB_DATABASE:?}
+      - DB_USER=${DB_USER:?}
+      - DB_PASSWORD=${DB_PASSWORD:?}
+
+      # El nombre "r2" no se puede cambiar: cada archivo lo tiene guardado en la base.
+      - STORAGE_LOCATIONS=r2
+      - STORAGE_R2_DRIVER=s3
+      - STORAGE_R2_KEY=${R2_ACCESS_KEY_ID:?}
+      - STORAGE_R2_SECRET=${R2_SECRET_ACCESS_KEY:?}
+      - STORAGE_R2_BUCKET=${R2_BUCKET:?}
+      - STORAGE_R2_ENDPOINT=${R2_ENDPOINT:?}
+      - STORAGE_R2_REGION=auto
+      - STORAGE_R2_FORCE_PATH_STYLE=true
+
+      - CORS_ENABLED=true
+      - CORS_ORIGIN=${CORS_ORIGIN:-https://www.jujuy247.com.ar,https://jujuy247.com.ar,https://jujuy247-nuevo.vercel.app}
+      - TELEMETRY=false
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8055/server/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    mem_limit: 2g
