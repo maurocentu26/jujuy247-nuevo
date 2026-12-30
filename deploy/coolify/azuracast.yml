@@ -1,7 +1,7 @@
 # AzuraCast (radio) para Coolify (recurso "Docker Compose"). Guía: docs/migracion-contabo-coolify.md
 #
 # Comparte el servidor con el CMS en producción:
-#  - Los límites de CPU y memoria son para que la radio no lo afecte. No quitarlos.
+#  - Tope de memoria sí; tope fijo de CPU no (ver abajo). La prioridad la da cpu_shares.
 #  - NO activar "Connect To Predefined Network": la radio no tiene que ver la base del CMS.
 #  - Sin el contenedor `updater` del compose oficial: pide el control de Docker de todo el servidor.
 #    Se actualiza cambiando la versión de acá, después de hacer un backup.
@@ -47,8 +47,11 @@ services:
         max-size: "1m"
         max-file: "5"
     # Medido en una PC: pico de 1,1 GB y, con 100 oyentes, menos del 10 % de un núcleo.
-    mem_limit: 2g
-    cpus: 1.5
+    mem_limit: 3g
+    # Sin `cpus:`. Con un tope fijo (1.5), las tareas de AzuraCast de cada minuto lo alcanzaban y
+    # Docker frenaba el contenedor: Liquidsoap se atrasaba y se oían microcortes (30/12/2026).
+    # cpu_shares sólo pesa si el servidor está saturado: ahí el CMS (1024) tiene más prioridad.
+    cpu_shares: 512
 
 volumes:
   azuracast_stations:
