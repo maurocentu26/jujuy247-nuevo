@@ -1,6 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import RadioBar from './radio/RadioBar';
+import RadioProvider from './radio/RadioProvider';
 
 export default function SiteLayoutWrapper({ header, footer, children }) {
   const pathname = usePathname();
@@ -11,10 +13,13 @@ export default function SiteLayoutWrapper({ header, footer, children }) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {header}
-      <div style={{ flex: '1 0 auto' }}>{children}</div>
-      {footer}
-    </div>
+    <RadioProvider>
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        {header}
+        <div style={{ flex: '1 0 auto' }}>{children}</div>
+        {footer}
+        <RadioBar />
+      </div>
+    </RadioProvider>
   );
 }

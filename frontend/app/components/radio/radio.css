@@ -1,0 +1,37 @@
+/* Radio: botón de la cabecera y barra fija. Por encima de la cabecera (40) y debajo de los modales (60). */
+.editorial-header-tools .radio-button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 14px; background:var(--color-primary); border:1px solid var(--color-primary); border-radius:4px; color:white; font-weight:650; white-space:nowrap; }
+.editorial-header-tools .radio-button:hover { background:#a82b2b; }
+.is-compact .editorial-header-tools .radio-button { min-height:40px; padding-block:6px; }
+
+.radio-bar-space { height:calc(76px + env(safe-area-inset-bottom)); flex-shrink:0; }
+.radio-bar { position:fixed; inset:auto 0 0; z-index:45; background:#24272a; color:white; border-top:3px solid var(--color-primary); padding-bottom:env(safe-area-inset-bottom); }
+.radio-bar-inner { display:flex; align-items:center; gap:16px; max-width:1240px; min-height:73px; margin:auto; padding:8px 40px; }
+.radio-bar button { display:grid; place-items:center; flex:0 0 auto; width:48px; height:48px; padding:0; border:0; border-radius:50%; color:white; }
+.radio-bar button:focus-visible,.radio-bar input:focus-visible { outline-color:white; }
+.radio-bar-play { background:var(--color-primary); }
+.radio-bar-play:hover { background:#a82b2b; }
+.radio-bar-close { background:transparent; }
+.radio-bar-close:hover { background:#3d4246; }
+.radio-bar-info { flex:1; min-width:0; }
+.radio-bar p { margin:0; }
+.radio-bar-station { display:flex; align-items:center; gap:10px; font-size:13px; color:#c9ced2; }
+.radio-bar-title { overflow:hidden; font-size:17px; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+.radio-bar-title strong { font-family:var(--font-display),var(--font-body),sans-serif; font-weight:700; }
+.radio-bar-live { display:inline-flex; align-items:center; gap:6px; padding:1px 8px; background:var(--color-primary); border-radius:3px; color:white; font-weight:700; }
+.radio-bar-live::before { content:""; width:7px; height:7px; border-radius:50%; background:white; animation:radio-pulse 1.6s ease-in-out infinite; }
+.radio-bar-volume { display:flex; align-items:center; gap:10px; }
+.radio-bar-volume input { width:110px; accent-color:var(--color-primary); }
+@keyframes radio-pulse { 50% { opacity:.3; } }
+
+@media(max-width:700px) {
+  .editorial-header-tools .radio-button { width:44px; padding:0; justify-content:center; }
+  .editorial-header-tools .radio-button span { display:none; }
+  .radio-bar-inner { gap:12px; padding:8px 12px 8px 16px; }
+  .radio-bar-title { display:-webkit-box; font-size:15px; line-height:1.25; white-space:normal; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+  /* En el celular el volumen se maneja con los botones del equipo. */
+  .radio-bar-volume { display:none; }
+}
+/* Sólo con el botón de radio: si está apagada, la cabecera no cambia. */
+@media(max-width:400px) { .editorial-masthead:has(.radio-button) img { width:150px; } }
+@media(max-width:350px) { .editorial-header-tools:has(.radio-button) { gap:6px; } .editorial-masthead:has(.radio-button) img { width:136px; } }
+@media(prefers-reduced-motion:reduce) { .radio-bar-live::before { animation:none; } }

@@ -28,6 +28,7 @@ export default function PrivacyPage() {
       <h2>Qué datos tratamos</h2>
       <ul>
         <li><strong>Al navegar.</strong> El portal no tiene cuentas de lectores ni formularios, y no guarda cookies propias en tu navegador. Los servicios que alojan el sitio (Vercel, Contabo y Cloudflare) reciben datos técnicos, como la dirección IP y el tipo de navegador, para entregar las páginas y protegerlas.</li>
+        {process.env.NEXT_PUBLIC_RADIO_STREAM_URL ? <li><strong>Si escuchás la radio.</strong> Tu navegador se conecta a nuestro servidor de audio, alojado en Contabo, recién cuando tocás reproducir. El servidor registra datos técnicos, como la dirección IP, el tipo de navegador y el tiempo de escucha, para transmitir y contar oyentes.</li> : null}
         <li><strong>Si nos escribís.</strong> Cuando nos contactás por correo o por WhatsApp, usamos tu mensaje y tus datos de contacto sólo para responderte.</li>
         <li><strong>Equipo de redacción.</strong> El panel interno usa cookies de sesión y guarda preferencias y borradores en el navegador de quienes trabajan en el medio.</li>
       </ul>

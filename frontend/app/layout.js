@@ -1,6 +1,7 @@
 import { Archivo, Source_Sans_3 } from 'next/font/google';
 import './globals.css';
 import './redesign.css';
+import './components/radio/radio.css';
 
 import SiteHeader from './components/SiteHeader';
 import Footer from './components/Footer';

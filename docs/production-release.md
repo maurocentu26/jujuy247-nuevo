@@ -32,6 +32,9 @@ The clean candidate excludes the user's pre-existing FlyerGenerator, proxy-image
 | `YOUTUBE_CHANNEL_ID` / `YOUTUBE_CHANNEL_HANDLE` | Preserve the intended channel settings |
 | `YOUTUBE_API_KEY` | Server-only, optional; the public-feed fallback remains available |
 | `NEXT_PUBLIC_ADSENSE_CLIENT` and existing slot variables | Preserve the existing commercial configuration if used |
+| `NEXT_PUBLIC_RADIO_STREAM_URL` | HTTPS stream of the radio. Leave empty to hide the radio completely |
+| `NEXT_PUBLIC_RADIO_NOWPLAYING_URL` | Optional AzuraCast static now-playing JSON. Requires "Use High-Performance Now Playing Updates" enabled in AzuraCast |
+| `NEXT_PUBLIC_RADIO_NAME` | Optional station name; defaults to `Radio Jujuy24/7` |
 
 Public variables must be correct **before the hosting build**, since Next.js embeds them in browser assets. Do not upload or promote the `.next` build made against localhost. The image host configuration also derives from the Directus origin. Sitemaps read the CMS during the build, so that origin and public read permissions must work then.
 

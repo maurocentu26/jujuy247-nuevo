@@ -1,0 +1,57 @@
+# AzuraCast (radio) para Coolify (recurso "Docker Compose"). Guía: docs/migracion-contabo-coolify.md
+#
+# Comparte el servidor con el CMS en producción:
+#  - Los límites de CPU y memoria son para que la radio no lo afecte. No quitarlos.
+#  - NO activar "Connect To Predefined Network": la radio no tiene que ver la base del CMS.
+#  - Sin el contenedor `updater` del compose oficial: pide el control de Docker de todo el servidor.
+#    Se actualiza cambiando la versión de acá, después de hacer un backup.
+services:
+  azuracast:
+    # Fijar una versión concreta, no `latest` ni `stable`.
+    image: ghcr.io/azuracast/azuracast:${AZURACAST_VERSION:-0.24.3}
+    restart: unless-stopped
+    environment:
+      # Le indica a Coolify que el dominio apunta al puerto 80: web, API y audio salen por ahí con HTTPS.
+      - SERVICE_URL_AZURACAST_80
+
+      # Base interna de AzuraCast. Coolify genera la contraseña; no cambiarla después del primer arranque.
+      - MYSQL_PASSWORD=${SERVICE_PASSWORD_AZURACASTDB}
+      - MYSQL_RANDOM_ROOT_PASSWORD=yes
+      - ENABLE_WEB_UPDATER=false
+
+      # Subida de audios desde la web.
+      - PHP_MAX_FILE_SIZE=100M
+      - PHP_MAX_EXECUTION_TIME=120
+    ports:
+      # Único puerto publicado: por acá transmiten los locutores (BUTT, Mixxx).
+      # Es el de la primera estación. No publicar el 8000 (lo usa Coolify) ni el 2022 (SFTP).
+      - "8005:8005"
+    volumes:
+      - azuracast_stations:/var/azuracast/stations
+      - azuracast_backups:/var/azuracast/backups
+      - azuracast_db:/var/lib/mysql
+      - azuracast_uploads:/var/azuracast/storage/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # El primer arranque prepara la base: en un servidor cargado puede tardar minutos.
+      start_period: 5m
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    logging:
+      options:
+        max-size: "1m"
+        max-file: "5"
+    # Medido en una PC: pico de 1,1 GB y, con 100 oyentes, menos del 10 % de un núcleo.
+    mem_limit: 2g
+    cpus: 1.5
+
+volumes:
+  azuracast_stations:
+  azuracast_backups:
+  azuracast_db:
+  azuracast_uploads:

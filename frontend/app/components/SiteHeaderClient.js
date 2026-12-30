@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import Clock from './Clock';
+import RadioButton from './radio/RadioButton';
 import { headerScrollState } from '../../lib/editorial';
 
 export default function SiteHeaderClient({ categories = [], weather }) {
@@ -29,7 +30,7 @@ export default function SiteHeaderClient({ categories = [], weather }) {
   }, []);
   return <div className="editorial-header-space"><header className={['editorial-header', compact ? 'is-compact' : '', hidden && !menu && !focused ? 'is-hidden' : ''].join(' ')} onKeyDown={e => { if (e.key === 'Escape') { setMenu(false); e.currentTarget.querySelector('button')?.focus(); } }} onFocusCapture={() => setFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
     <div className="editorial-header-inner"><div className="editorial-utility"><span>San Salvador de Jujuy</span><Clock label={null} /><span>{weather ? `${weather.temperatureC} °C · ${weather.summary}` : 'Clima no disponible'}</span></div>
-    <div className="editorial-masthead"><Link href="/" aria-label="Jujuy247, inicio"><Image src="/logo3.png" alt="Jujuy247" width={758} height={265} priority /></Link><div className="editorial-header-tools"><a href="https://www.youtube.com/@jujuy247" target="_blank" rel="noreferrer">YouTube</a><button type="button" aria-expanded={menu} aria-controls="editorial-nav" onClick={() => setMenu(!menu)}>{menu ? 'Cerrar menú' : 'Secciones'}</button></div></div>
+    <div className="editorial-masthead"><Link href="/" aria-label="Jujuy247, inicio"><Image src="/logo3.png" alt="Jujuy247" width={758} height={265} priority /></Link><div className="editorial-header-tools"><RadioButton /><a href="https://www.youtube.com/@jujuy247" target="_blank" rel="noreferrer">YouTube</a><button type="button" aria-expanded={menu} aria-controls="editorial-nav" onClick={() => setMenu(!menu)}>{menu ? 'Cerrar menú' : 'Secciones'}</button></div></div>
     <nav id="editorial-nav" className={menu ? 'editorial-nav is-open' : 'editorial-nav'} aria-label="Navegación principal"><Link href="/" aria-current={path === '/' ? 'page' : undefined}>Inicio</Link>{categories.map(c => <Link key={c.id} href={`/categoria/${encodeURIComponent(c.slug)}`} aria-current={path === `/categoria/${c.slug}` ? 'page' : undefined}>{c.name}</Link>)}</nav></div>
   </header></div>;
 }
