@@ -1,6 +1,6 @@
 // Lógica de la radio que no depende del navegador. El reproductor está en app/components/radio/.
 
-const DEFAULT_NAME = 'Radio Jujuy24/7';
+const DEFAULT_NAME = 'Radio Cadena Digital';
 const RETRY_DELAYS_MS = [2000, 4000, 8000, 15000];
 const MAX_RETRIES = 8; // Cerca de un minuto y medio antes de avisar que no se pudo.
 

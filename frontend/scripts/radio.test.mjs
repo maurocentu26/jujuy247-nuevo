@@ -15,7 +15,7 @@ test('sin un stream válido la radio queda apagada', () => {
 
 test('la configuración acepta HTTPS, o HTTP sólo en la PC', () => {
   assert.deepEqual(readRadioConfig({ streamUrl: STREAM }), {
-    streamUrl: STREAM, nowPlayingUrl: '', name: 'Radio Jujuy24/7',
+    streamUrl: STREAM, nowPlayingUrl: '', name: 'Radio Cadena Digital',
   });
   const local = readRadioConfig({
     streamUrl: 'http://localhost:8099/radio.wav', nowPlayingUrl: 'http://127.0.0.1:8099/np.json', name: ' Prueba ',
